@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Studio Display — Oluchi Koncept</title>
+<style>
+body{margin:0;background:#0a0d13;color:#f3efe6;font:15px/1.5 Manrope,system-ui,sans-serif}
+main{max-width:760px;margin:auto;padding:24px 18px 60px}
+h1{font:400 38px/1.1 "Cormorant Garamond",Georgia,serif;margin:8px 0 20px}h1 em{color:#eed595}
+a{color:#4a90ff}
+.box{border:1px solid #d9b56d33;border-radius:12px;padding:18px;margin-bottom:16px;background:#10141d}
+input,button{font:inherit;border-radius:8px;box-sizing:border-box}
+input:not([type=range]){width:100%;padding:12px;margin:6px 0;background:#0a0d13;color:inherit;border:1px solid #ffffff22}
+input[type=range]{width:100%;accent-color:#d9b56d}
+button{padding:11px 18px;border:1px solid #d9b56d66;background:none;color:#eed595;cursor:pointer}
+button.gold{background:linear-gradient(110deg,#b8924f,#eed595);color:#15120c;border:0;font-weight:700}
+button.danger{color:#ff8d85;border-color:#ff8d8555}
+button:disabled{opacity:.4;cursor:not-allowed}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}
+figure{margin:0;border:1px solid #ffffff18;border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
+figure img{width:100%;aspect-ratio:1;object-fit:cover}
+figcaption{padding:8px;font-size:13px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+figure button{margin:0 8px 8px}
+#msg{position:sticky;bottom:12px;background:#1b2130;border-radius:8px;padding:10px 14px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<a href="/">← Back to website</a>
+<h1>Studio <em>display.</em></h1>
+<form id="login" class="box" hidden>
+  <strong>Owner sign in</strong>
+  <input id="email" type="email" placeholder="Email" autocomplete="username" required>
+  <input id="password" type="password" placeholder="Password" autocomplete="current-password" required>
+  <button class="gold">Sign in</button>
+</form>
+<div id="panel" hidden>
+  <section class="box">
+    <p id="status"></p>
+    <div class="row">
+      <button id="start" class="gold">▶ Start display</button>
+      <button id="stop">■ Stop display</button>
+    </div>
+    <p><label for="speed">Each picture holds for <b id="secs"></b> seconds</label></p>
+    <input id="speed" type="range" min="3" max="20">
+  </section>
+  <section class="box">
+    <strong>Upload current work</strong>
+    <p>Choose one or many pictures. The file name becomes the title.</p>
+    <input id="files" type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple>
+    <button id="upload" class="gold">Upload</button>
+  </section>
+  <section class="box">
+    <div class="row" style="justify-content:space-between">
+      <strong id="total"></strong>
+      <button id="clear" class="danger">Delete all</button>
+    </div>
+    <p></p><div id="grid"></div>
+  </section>
+  <button id="logout">Sign out</button>
+</div>
+<p id="msg" role="status" hidden></p>
+</main>
+<script type="module" src="showcase-admin.js"></script>
+</body>
+</html>
