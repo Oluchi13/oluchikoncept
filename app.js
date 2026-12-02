@@ -895,7 +895,7 @@ function renderPortfolioAdmin(items) {
       <label>Title<input name="title" required maxlength="150" /></label>
       <label>Category<select name="category">${PORTFOLIO_CATEGORIES.map(cat => `<option>${escapeHtml(cat)}</option>`).join("")}</select></label>
       <label class="full">Description<textarea name="description" rows="2" maxlength="1000"></textarea></label>
-      <label class="full">Image or video (max 50 MB). Oversized videos can be trimmed after confirmation.<input name="media" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm" required /></label>
+      <label class="full">Image or video (max 50 MB). Oversized videos can be trimmed after confirmation.<input name="media" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm" multiple required /></label>
       <label><span>Publish immediately</span><input name="publish" type="checkbox" /></label>
       <button class="button button-gold" type="submit">Upload work ↗</button>
     </form><div class="dash-list">${cards}</div>`;
@@ -965,9 +965,90 @@ async function uploadPortfolio(event) {
   event.preventDefault();
   const form = event.currentTarget;
   const values = formValues(form);
-  const originalFile = form.elements.media.files[0];
   const button = $("button[type=submit]", form);
-  if (!originalFile || !values.title.trim()) return;
+  if (!values.title || !values.title.trim()) {
+    alert("Please enter a title.");
+    return;
+  }
+  // MULTIPLE_PORTFOLIO_IMAGE_UPLOAD_V1
+  const selectedFiles = [...form.elements.media.files];
+
+  if (selectedFiles.length > 1) {
+    const allowedImages = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+
+    if (selectedFiles.some(f => !allowedImages.includes(f.type))) {
+      alert("When uploading several files together, choose images only. Upload videos one at a time.");
+      return;
+    }
+
+    if (selectedFiles.some(f => f.size > PORTFOLIO_MAX_UPLOAD_BYTES)) {
+      alert("Each image must be 50 MB or smaller.");
+      return;
+    }
+
+    button.disabled = true;
+    let uploaded = 0;
+    const failed = [];
+
+    try {
+      for (const [i, image] of selectedFiles.entries()) {
+        button.textContent = `Uploading ${i + 1} of ${selectedFiles.length}…`;
+
+        let path = null;
+
+        try {
+          const extension = image.name.split(".").pop().toLowerCase().replace(/[^a-z0-9]/g, "") || "bin";
+          path = `images/${Date.now()}-${Math.random().toString(36).slice(2, 9)}.${extension}`;
+
+          const { error: uploadError } = await supabase.storage
+            .from("portfolio")
+            .upload(path, image, { contentType: image.type, upsert: false });
+
+          if (uploadError) throw uploadError;
+
+          const publicUrl = supabase.storage.from("portfolio").getPublicUrl(path).data.publicUrl;
+
+          const { error: insertError } = await supabase.from("portfolio_items").insert({
+            title: values.title.trim().slice(0, 150),
+            category: values.category,
+            description: String(values.description || "").trim().slice(0, 1000),
+            media_url: publicUrl,
+            media_type: "image",
+            is_published: form.elements.publish.checked,
+            sort_order: 0
+          });
+
+          if (insertError) throw insertError;
+          uploaded++;
+        } catch (error) {
+          if (path) {
+            await supabase.storage.from("portfolio").remove([path]).catch(() => {});
+          }
+          failed.push(`${image.name}: ${showError(error)}`);
+        }
+      }
+
+      if (uploaded > 0) {
+        await loadAdminTab("portfolio");
+        await loadPublicPortfolio();
+      }
+
+      alert(
+        `Uploaded successfully: ${uploaded} of ${selectedFiles.length} images.` +
+        (failed.length ? `\n\nFailed:\n${failed.join("\n")}` : "")
+      );
+    } catch (error) {
+      alert(`Upload problem: ${showError(error)}`);
+    } finally {
+      button.disabled = false;
+      button.textContent = "Upload work ↗";
+    }
+
+    return;
+  }
+
+  const originalFile = form.elements.media.files[0];
+  if (!originalFile) return;
   const allowed = ["image/jpeg", "image/png", "image/webp", "image/gif", "video/mp4", "video/webm"];
   if (!allowed.includes(originalFile.type)) { alert("Choose a supported image or video file."); return; }
 
